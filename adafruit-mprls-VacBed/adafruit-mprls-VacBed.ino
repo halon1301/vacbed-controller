@@ -24,19 +24,32 @@
  
 #include <Wire.h>
 #include "Adafruit_MPRLS.h"
+#include <LiquidCrystal.h>
 
 // You dont *need* a reset and EOC pin for most uses, so we set to -1 and don't connect
 #define RESET_PIN  -1  // set to any GPIO pin # to hard-reset on begin()
 #define EOC_PIN    -1  // set to any GPIO pin to read end-of-conversion by pin
 Adafruit_MPRLS mpr = Adafruit_MPRLS(RESET_PIN, EOC_PIN);
+
+// Pin Settings
 const int ledPin =  22;
-const int buttonPin = 2;
+const int buttonPin = 13;
 const int relayPin = 26;
+const int contrastPin = 6;
+
 int buttonState = 0;
+
+// Settings for the LCD:
+const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 3, d7 = 2;
+LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+int Contrast=75;
+
 
 void setup() {
   Serial.begin(115200);
+  analogWrite(contrastPin,Contrast);
   Serial.println("MPRLS Simple Test");
+  lcd.begin(16, 2);
   if (! mpr.begin()) {
     Serial.println("Failed to communicate with MPRLS sensor, check wiring?");
     while (1) {
@@ -44,6 +57,9 @@ void setup() {
     }
   }
   Serial.println("Found MPRLS sensor");
+  lcd.print("Cur PSI:");
+  lcd.setCursor(0, 1);
+  lcd.print("Cur hPa:");
   // initialize the LED pin as an output:
   pinMode(ledPin, OUTPUT);
   pinMode(relayPin, OUTPUT);
@@ -52,12 +68,22 @@ void setup() {
 
 
 void loop() {
+   /* we're going to need to read the pressure, and then decide if we need to trigger the relay for the vacuum
+   *  once we trigger the vacuum, we want to check the pressure every second until it hits the expected pressure,
+   *  once it goes above the preferred pressure, it will close the relay again.
+   */
+  
   buttonState = digitalRead(buttonPin);
+  float pressure_hPa = mpr.readPressure();
+  Serial.print("Pressure (hPa): "); Serial.println(pressure_hPa);
+  
+  float pressurePsi = pressure_hPa / 68.947572932;
+  Serial.print("Pressure (PSI): "); Serial.println(String(pressurePsi));
+  lcd.setCursor(9, 0);
+  lcd.print(String(pressurePsi));
+  lcd.setCursor(9, 1);
+  lcd.print(String(pressure_hPa));
   if (buttonState == HIGH) {
-    float pressure_hPa = mpr.readPressure();
-    Serial.print("Pressure (hPa): "); Serial.println(pressure_hPa);
-    float pressurePsi = pressure_hPa / 68.947572932;
-    Serial.print("Pressure (PSI): "); Serial.println(pressurePsi);
     if (pressurePsi <= 14) {
       // Turn on the LED to indicate we're going to flip on the vacuum
       digitalWrite(ledPin, HIGH);
@@ -74,8 +100,5 @@ void loop() {
     digitalWrite(relayPin, HIGH);
   }
   delay(1000);
-  /* we're going to need to read the pressure, and then decide if we need to trigger the relay for the vacuum
-   *  once we trigger the vacuum, we want to check the pressure every second until it hits the expected pressure,
-   *  once it goes above the preferred pressure, it will close the relay again.
-   */
+
 }
