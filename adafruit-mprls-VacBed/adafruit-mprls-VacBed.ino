@@ -37,6 +37,12 @@ const int buttonPin = 13;
 const int relayPin = 26;
 const int contrastPin = 6;
 
+// SET THE PRESSURE HERE (In hPa or PSI, comment the one you didn't use out)
+// hPa
+//const float triggerPressure = 900;
+// PSI
+const float triggerPressure = 14;
+
 int buttonState = 0;
 
 // Settings for the LCD:
@@ -84,7 +90,7 @@ void loop() {
   lcd.setCursor(9, 1);
   lcd.print(String(pressure_hPa));
   if (buttonState == HIGH) {
-    if (pressurePsi <= 14) {
+    if (pressurePsi <= triggerPressure) {
       // Turn on the LED to indicate we're going to flip on the vacuum
       digitalWrite(ledPin, HIGH);
       digitalWrite(relayPin, HIGH);
