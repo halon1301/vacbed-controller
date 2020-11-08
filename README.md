@@ -1,5 +1,10 @@
 # Vac Bed controller
 
+ 
+ I AM NOT RESPONSIBLE FOR MISUSE OF THIS PROJECT.  FOR THE LOVE OF ALL THATS GOOD
+ AND HOLY DO NOT USE THIS THING ALONE.
+ 
+
 This project is a "simple" pressure sensor based controller for a vac bed.
 It works by reading the pressure inside of the sealed vacbed, and determining
 if the vacuum needs to be turned on. (Duh?)
