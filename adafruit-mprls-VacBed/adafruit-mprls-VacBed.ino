@@ -38,12 +38,18 @@ const int relayPin = 26;
 const int contrastPin = 6;
 
 // SET THE PRESSURE HERE (In hPa or PSI, comment the one you didn't use out)
+
+// High point 14.05
+
+// Low point 13.31
 // hPa
 //const float triggerPressure = 900;
 // PSI
 const float triggerPressure = 14;
+const float lowPoint = 13.32;
 
 int buttonState = 0;
+String state;
 
 // Settings for the LCD:
 const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 3, d7 = 2;
@@ -85,19 +91,26 @@ void loop() {
   
   float pressurePsi = pressure_hPa / 68.947572932;
   Serial.print("Pressure (PSI): "); Serial.println(String(pressurePsi));
+  Serial.println(state);
   lcd.setCursor(9, 0);
   lcd.print(String(pressurePsi));
   lcd.setCursor(9, 1);
   lcd.print(String(pressure_hPa));
   if (buttonState == HIGH) {
-    if (pressurePsi <= triggerPressure) {
+    if (pressurePsi >= triggerPressure) {
       // Turn on the LED to indicate we're going to flip on the vacuum
       digitalWrite(ledPin, HIGH);
       digitalWrite(relayPin, HIGH);
-    } else {
+      state = "on";
+    } else if (pressurePsi <= lowPoint) {
       digitalWrite(ledPin, LOW);
       digitalWrite(relayPin, LOW);
-    }
+      state = "off";
+    } /*else {
+      digitalWrite(ledPin, LOW);
+      digitalWrite(relayPin, LOW);
+      state = "off";
+    }*/
   } else if (buttonState == HIGH) {
     digitalWrite(ledPin, LOW);
     digitalWrite(relayPin, LOW);
