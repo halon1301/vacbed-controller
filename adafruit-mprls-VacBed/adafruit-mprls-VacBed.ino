@@ -1,42 +1,35 @@
-/*!
- * @file mprls_simpletest.ino
+/*
+ * Based on code from Adafruit for the Adafruit MPRLS Sensor, and Adafruit
+ * NeoPixels.
  *
- * A basic test of the sensor with default settings
- * 
- * Designed specifically to work with the MPRLS sensor from Adafruit
- * ----> https://www.adafruit.com/products/3965
- *
- * These sensors use I2C to communicate, 2 pins (SCL+SDA) are required
- * to interface with the breakout.
+ * https://www.adafruit.com/products/3965
  *
  * Adafruit invests time and resources providing this open source code,
  * please support Adafruit and open-source hardware by purchasing
  * products from Adafruit!
  *
- * Written by Limor Fried/Ladyada for Adafruit Industries.  
+ * Original example code was Written by Limor Fried/Ladyada for Adafruit 
+ * Industries.  
  *
  * MIT license, all text here must be included in any redistribution.
- * 
- * Code is based on the above, with added functionality for an override button,
- * and an LED indicator
- * 
- */
- 
+*/
+
 #include <Wire.h>
 #include "Adafruit_MPRLS.h"
-#include <LiquidCrystal.h>
+#include <LiquidCrystal_I2C.h>
+#include <Adafruit_NeoPixel.h>
 
-// You dont *need* a reset and EOC pin for most uses, so we set to -1 and don't connect
-#define RESET_PIN  -1  // set to any GPIO pin # to hard-reset on begin()
-#define EOC_PIN    -1  // set to any GPIO pin to read end-of-conversion by pin
-Adafruit_MPRLS mpr = Adafruit_MPRLS(RESET_PIN, EOC_PIN);
+Adafruit_MPRLS mpr = Adafruit_MPRLS();
 
 // Pin Settings
-const int ledPin =  22;
+
 const int buttonPin = 13;
 const int relayPin = 26;
-const int contrastPin = 6;
 
+// NeoPixel
+#define LED_PIN   6
+#define LED_COUNT 1
+Adafruit_NeoPixel pixel(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 // SET THE PRESSURE HERE (In hPa or PSI, comment the one you didn't use out)
 
 // High point 14.05
@@ -52,16 +45,20 @@ int buttonState = 0;
 String state;
 
 // Settings for the LCD:
-const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 3, d7 = 2;
-LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+LiquidCrystal_I2C lcd(0x20,16,2);
 int Contrast=75;
 
 
 void setup() {
+  pixel.begin();
+  pixel.setBrightness(64);
+  pixel.show(); // Initialize all pixels to 'off'
   Serial.begin(115200);
-  analogWrite(contrastPin,Contrast);
   Serial.println("MPRLS Simple Test");
-  lcd.begin(16, 2);
+  lcd.init();
+  lcd.backlight();
+  lcd.home();
+  lcd.clear();
   if (! mpr.begin()) {
     Serial.println("Failed to communicate with MPRLS sensor, check wiring?");
     while (1) {
@@ -69,11 +66,11 @@ void setup() {
     }
   }
   Serial.println("Found MPRLS sensor");
-  lcd.print("Cur PSI:");
+
+  lcd.print("PSI:");
   lcd.setCursor(0, 1);
-  lcd.print("Cur hPa:");
+  lcd.print("hPa:");
   // initialize the LED pin as an output:
-  pinMode(ledPin, OUTPUT);
   pinMode(relayPin, OUTPUT);
   pinMode(buttonPin, INPUT);
 }
@@ -84,7 +81,6 @@ void loop() {
    *  once we trigger the vacuum, we want to check the pressure every second until it hits the expected pressure,
    *  once it goes above the preferred pressure, it will close the relay again.
    */
-  
   buttonState = digitalRead(buttonPin);
   float pressure_hPa = mpr.readPressure();
   Serial.print("Pressure (hPa): "); Serial.println(pressure_hPa);
@@ -92,31 +88,57 @@ void loop() {
   float pressurePsi = pressure_hPa / 68.947572932;
   Serial.print("Pressure (PSI): "); Serial.println(String(pressurePsi));
   Serial.println(state);
-  lcd.setCursor(9, 0);
+  lcd.setCursor(4, 0);
   lcd.print(String(pressurePsi));
-  lcd.setCursor(9, 1);
+  lcd.setCursor(4, 1);
   lcd.print(String(pressure_hPa));
   if (buttonState == HIGH) {
     if (pressurePsi >= triggerPressure) {
       // Turn on the LED to indicate we're going to flip on the vacuum
-      digitalWrite(ledPin, HIGH);
       digitalWrite(relayPin, HIGH);
       state = "on";
+      lcd.setCursor(11,1);
+      lcd.print("     ");
+      lcd.setCursor(10,0);
+      lcd.print("|");
+      lcd.setCursor(11,0);
+      lcd.print("State");
+      lcd.setCursor(10,1);
+      lcd.print("|");
+      lcd.setCursor(11,1);
+      lcd.print("RUN");
+      pixel.setPixelColor(0, 100, 100, 0);
+      pixel.show();
     } else if (pressurePsi <= lowPoint) {
-      digitalWrite(ledPin, LOW);
       digitalWrite(relayPin, LOW);
       state = "off";
-    } /*else {
-      digitalWrite(ledPin, LOW);
-      digitalWrite(relayPin, LOW);
-      state = "off";
-    }*/
+      lcd.setCursor(11,1);
+      lcd.print("     ");
+      lcd.setCursor(10,0);
+      lcd.print("|");
+      lcd.setCursor(11,0);
+      lcd.print("State");
+      lcd.setCursor(10,1);
+      lcd.print("|");
+      lcd.print("OFF");
+      pixel.setPixelColor(0, 255, 0, 0);
+      pixel.show();
+    }
   } else if (buttonState == HIGH) {
-    digitalWrite(ledPin, LOW);
     digitalWrite(relayPin, LOW);
+    lcd.setCursor(11,1);
+    lcd.print("     ");
   } else {
-    digitalWrite(ledPin, HIGH);
     digitalWrite(relayPin, HIGH);
+    lcd.setCursor(11,0);
+    lcd.print("State");
+    lcd.setCursor(11,1);
+    lcd.print("ORide");
+    pixel.setPixelColor(0, 0, 100, 100);
+    pixel.show();
+    delay(500);
+    pixel.setPixelColor(0, 0, 0, 100);
+    pixel.show();
   }
   delay(1000);
 
