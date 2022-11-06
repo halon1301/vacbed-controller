@@ -45,7 +45,7 @@ const int contrastPin = 6;
 // hPa
 //const float triggerPressure = 900;
 // PSI
-const float triggerPressure = 14;
+const float triggerPressure = 13.75;
 const float lowPoint = 13.32;
 
 int buttonState = 0;
