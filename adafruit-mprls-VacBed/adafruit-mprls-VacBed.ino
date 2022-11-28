@@ -23,11 +23,18 @@ Adafruit_MPRLS mpr = Adafruit_MPRLS();
 
 // Pin Settings
 
-const int buttonPin = 13;
-const int relayPin = 26;
+const int buttonUpPin = 11;
+const int buttonDownPin = 10;
+const int buttonLeftPin = 6;
+const int buttonRightPin = 5;
+// Legacy setting for single button operation
+const int buttonPin = 5;
+
+// Output settings
+const int relayPin = 8;
 
 // NeoPixel
-#define LED_PIN   6
+#define LED_PIN   3
 #define LED_COUNT 1
 Adafruit_NeoPixel pixel(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 // SET THE PRESSURE HERE (In hPa or PSI, comment the one you didn't use out)
@@ -42,6 +49,10 @@ const float triggerPressure = 13.75;
 const float lowPoint = 13.32;
 
 int buttonState = 0;
+int buttonUpState = 0;
+int buttonDownState = 0;
+int buttonLeftState = 0;
+int buttonRightState = 0;
 String state;
 
 // Settings for the LCD:
@@ -54,19 +65,28 @@ void setup() {
   pixel.setBrightness(64);
   pixel.show(); // Initialize all pixels to 'off'
   Serial.begin(115200);
-  Serial.println("MPRLS Simple Test");
+  Serial.println("Vacbed Pressure Control.");
   lcd.init();
   lcd.backlight();
   lcd.home();
-  lcd.clear();
+  //lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Initializing...");
+  delay(2000);
   if (! mpr.begin()) {
     Serial.println("Failed to communicate with MPRLS sensor, check wiring?");
+    lcd.clear();
+    lcd.setCursor(0,0);
+    lcd.print("Sensor Fail");
+    lcd.setCursor(1, 0);
+    lcd.print("Check Sensor");
     while (1) {
       delay(10);
     }
   }
   Serial.println("Found MPRLS sensor");
-
+  lcd.clear();
+  lcd.setCursor(0,0);
   lcd.print("PSI:");
   lcd.setCursor(0, 1);
   lcd.print("hPa:");
@@ -82,6 +102,10 @@ void loop() {
    *  once it goes above the preferred pressure, it will close the relay again.
    */
   buttonState = digitalRead(buttonPin);
+  buttonUpState = digitalRead(buttonUpPin);
+  buttonDownState = digitalRead(buttonDownPin);
+  buttonLeftState = digitalRead(buttonLeftPin);
+  buttonRightState = digitalRead(buttonRightPin);
   float pressure_hPa = mpr.readPressure();
   Serial.print("Pressure (hPa): "); Serial.println(pressure_hPa);
   
@@ -92,6 +116,29 @@ void loop() {
   lcd.print(String(pressurePsi));
   lcd.setCursor(4, 1);
   lcd.print(String(pressure_hPa));
+  if (buttonUpState == LOW) {
+    Serial.println("Up");
+    /*lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("                ");
+    lcd.setCursor(0, 1);
+    lcd.print("                ");
+    lcd.print("Top Pressure");
+    lcd.setCursor(0, 1);
+    lcd.print("PSI: ");
+    lcd.setCursor(6, 1);
+    lcd.print(triggerPressure);*/
+  }
+  if (buttonDownState == LOW) {
+    Serial.println("Down");
+  }
+  if (buttonLeftState == LOW) {
+    Serial.println("Left");
+  }
+  if (buttonRightState == LOW) {
+    Serial.println("Right");
+  }
+  
   if (buttonState == HIGH) {
     if (pressurePsi >= triggerPressure) {
       // Turn on the LED to indicate we're going to flip on the vacuum
