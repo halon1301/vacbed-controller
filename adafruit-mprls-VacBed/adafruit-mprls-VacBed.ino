@@ -69,7 +69,6 @@ int Contrast=75;
 
 void setup() {
   pixel.begin();
-  pixel.setBrightness(64);
   pixel.show(); // Initialize all pixels to 'off'
   Serial.begin(115200);
   Serial.println("Vacbed Pressure Control.");
@@ -78,10 +77,26 @@ void setup() {
   lcd.home();
   //lcd.clear();
   lcd.setCursor(0, 0);
-  lcd.print("Vacbed");
+  lcd.print("Vacbed control");
   lcd.setCursor(0, 1);
-  lcd.print("Initializing...");
+  lcd.print("initializing...");
   delay(2000);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("DO NOT USE");
+  lcd.setCursor(0, 1);
+  lcd.print("ALONE!!!!!!");
+  while (timer <= 5) {
+    pixel.setPixelColor(0, 255, 0, 0);
+    pixel.show();
+    delay(1000);
+    pixel.setPixelColor(0, 0, 0, 0);
+    pixel.show();
+    timer++;
+    delay(1000);
+  }
+  pixel.setBrightness(64);
+  pixel.show();
   if (! mpr.begin()) {
     Serial.println("Failed to communicate with MPRLS sensor, check wiring?");
     lcd.clear();
